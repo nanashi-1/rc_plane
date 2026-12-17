@@ -1,3 +1,6 @@
 [workspace]
+members = [
+    "controller",
+    "indicators",
+]
 resolver = "3"
-members = ["controller_xinput","indicators"]
