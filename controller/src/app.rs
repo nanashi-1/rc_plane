@@ -97,8 +97,14 @@ impl App {
         let mut last_port_poll = Instant::now() - PORT_POLL_INTERVAL;
         loop {
             self.poll_gamepad_events();
-            self.write_msg_to_sender()
-                .map_err(std::io::Error::other)?;
+
+            match self.write_msg_to_sender() {
+                Ok(_) => (),
+                Err(e) => {
+                    self.connected_sender = None;
+                    self.error_msg = Some((e.to_string(), Instant::now()));
+                }
+            }
 
             if last_port_poll.elapsed() >= PORT_POLL_INTERVAL {
                 self.poll_senders().map_err(std::io::Error::other)?;
@@ -123,7 +129,7 @@ impl App {
         }
     }
 
-    pub fn write_msg_to_sender(&mut self) -> color_eyre::Result<()> {
+    fn write_msg_to_sender(&mut self) -> color_eyre::Result<()> {
         let gamepad_input = self.gamepad_input;
         if let Some((_, sender)) = &mut self.connected_sender {
             sender.write(generate_output(&gamepad_input).as_bytes())?;
@@ -134,10 +140,6 @@ impl App {
 
     pub const fn focus(&self) -> Focus {
         self.focus
-    }
-
-    pub fn gamepads(&self) -> &[GamepadInfo] {
-        &self.gamepads
     }
 
     pub fn senders(&self) -> &[Sender] {
@@ -154,6 +156,11 @@ impl App {
 
     pub fn connected_sender_index(&self) -> Option<usize> {
         self.connected_sender.as_ref().map(|(idx, _)| *idx)
+    }
+
+    pub fn connected_sender(&self) -> Option<&Sender> {
+        self.connected_sender_index()
+            .and_then(|idx| self.senders().get(idx))
     }
 
     pub fn selected_gamepad(&self) -> Option<&GamepadInfo> {
