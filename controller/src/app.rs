@@ -130,7 +130,7 @@ impl App {
     fn write_msg_to_sender(&mut self) -> color_eyre::Result<()> {
         let gamepad_input = self.gamepad_input;
         if let Some((_, sender)) = &mut self.connected_sender {
-            sender.write(generate_output(&gamepad_input).as_bytes())?;
+            sender.write(&generate_output(&gamepad_input).to_packet())?;
         }
 
         Ok(())

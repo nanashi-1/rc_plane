@@ -51,7 +51,7 @@ pub struct OpenSender {
 
 impl OpenSender {
     /// Write a message to the open port.
-    pub fn write(&mut self, buf: &[u8]) -> color_eyre::Result<()> {
+    pub fn write(&mut self, buf: &[u8; 19]) -> color_eyre::Result<()> {
         self.port.write_all(buf)?;
 
         Ok(())

@@ -13,9 +13,18 @@ pub struct Output {
 }
 
 impl Output {
-    pub fn as_bytes(&self) -> &[u8] {
-        let ptr = (self as *const Self).cast::<u8>();
-        unsafe { std::slice::from_raw_parts(ptr, std::mem::size_of::<Self>()) }
+    pub fn to_packet(self) -> [u8; 19] {
+        let mut pkt = [0u8; 19];
+        pkt[0] = 0xA7;
+        pkt[1] = 0x5C;
+
+        pkt[2..6].copy_from_slice(&self.thrust.to_le_bytes());
+        pkt[6..10].copy_from_slice(&self.yaw.to_le_bytes());
+        pkt[10..14].copy_from_slice(&self.roll.to_le_bytes());
+        pkt[14..18].copy_from_slice(&self.pitch.to_le_bytes());
+
+        pkt[18] = pkt[2..18].iter().fold(0u8, |acc, &b| acc ^ b);
+        pkt
     }
 }
 
