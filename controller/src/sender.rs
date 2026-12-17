@@ -4,6 +4,7 @@ use serialport::{SerialPort, SerialPortType};
 
 /// A device that will send the flight command to the RC plane.
 /// Usually a microcontroller.
+#[derive(Clone)]
 pub struct Sender {
     pub name: String,
     pub type_: SerialPortType,
@@ -31,6 +32,15 @@ impl Sender {
             .open()?;
 
         Ok(OpenSender { port })
+    }
+}
+
+impl Default for Sender {
+    fn default() -> Self {
+        Self {
+            name: Default::default(),
+            type_: SerialPortType::Unknown,
+        }
     }
 }
 

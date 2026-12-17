@@ -10,6 +10,7 @@ use crate::{
     app::{App, Focus, Tab},
     gamepad::{GamepadInfo, GamepadInput},
     output::{Output, generate_output},
+    sender::Sender,
 };
 
 const SELECT_FOOTER: &str = "Quit: q | Switch focus: <tab> | Down: j | Up: k | Connect: <enter>";
@@ -98,7 +99,11 @@ fn render_io_tab(frame: &mut Frame, area: Rect, focus: Focus, app: &App) {
         Some(_) => {
             let output = generate_output(app.gamepad_input());
 
-            Paragraph::new(format_out(&output)).block(output_block)
+            Paragraph::new(format_out(
+                &app.connected_sender().cloned().unwrap_or_default(),
+                &output,
+            ))
+            .block(output_block)
         }
         None => Paragraph::new("Please connect to a controller first.").block(output_block),
     };
@@ -133,8 +138,12 @@ fn format_gamepad_status(selected: &GamepadInfo, input: &GamepadInput) -> Text<'
     ])
 }
 
-fn format_out(output: &Output) -> Text<'static> {
+fn format_out(sender: &Sender, output: &Output) -> Text<'static> {
     Text::from(vec![
+        Line::raw("Connected Device:"),
+        Line::from(format!("    Name/Path: {}", sender.name)),
+        Line::from(format!("    Type: {:?}", sender.type_)),
+        Line::raw(""),
         Line::from(format!("Thrust: {}", output.thrust)),
         Line::from(format!("Pitch: {}", output.pitch)),
         Line::from(format!("Yaw: {}", output.yaw)),
