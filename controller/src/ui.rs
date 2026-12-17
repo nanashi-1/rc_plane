@@ -85,8 +85,8 @@ fn render_io_tab(frame: &mut Frame, area: Rect, focus: Focus, app: &App) {
     let layout = Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]);
     let [left, right] = area.layout(&layout);
 
-    let input_block = focused_block(focus, Focus::Input, "Input");
-    let output_block = focused_block(focus, Focus::Output, "Output");
+    let input_block = focused_block(focus, Focus::Io, "Input");
+    let output_block = focused_block(focus, Focus::Io, "Output");
 
     let infos = match app.selected_gamepad() {
         Some(selected) => {

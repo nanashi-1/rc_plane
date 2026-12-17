@@ -31,8 +31,7 @@ pub enum Focus {
     #[default]
     Gamepad,
     Sender,
-    Input,
-    Output,
+    Io,
 }
 
 impl Focus {
@@ -40,7 +39,7 @@ impl Focus {
     pub const fn tab(self) -> Tab {
         match self {
             Self::Gamepad | Self::Sender => Tab::Select,
-            Self::Input | Self::Output => Tab::Io,
+            Self::Io => Tab::Io,
         }
     }
 
@@ -48,9 +47,8 @@ impl Focus {
     pub const fn next(self) -> Self {
         match self {
             Self::Gamepad => Self::Sender,
-            Self::Sender => Self::Input,
-            Self::Input => Self::Output,
-            Self::Output => Self::Gamepad,
+            Self::Sender => Self::Io,
+            Self::Io => Self::Gamepad,
         }
     }
 }
@@ -275,11 +273,7 @@ mod tests {
         assert_eq!(focus.tab(), Tab::Select);
 
         let focus = focus.next();
-        assert_eq!(focus, Focus::Input);
-        assert_eq!(focus.tab(), Tab::Io);
-
-        let focus = focus.next();
-        assert_eq!(focus, Focus::Output);
+        assert_eq!(focus, Focus::Io);
         assert_eq!(focus.tab(), Tab::Io);
 
         let focus = focus.next();
