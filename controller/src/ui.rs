@@ -10,7 +10,6 @@ use crate::{
     app::{App, Focus, Tab},
     gamepad::{GamepadInfo, GamepadInput},
     output::{Output, generate_output},
-    sender::Sender,
 };
 
 const SELECT_FOOTER: &str = "Quit: q | Switch focus: <tab> | Down: j | Up: k | Connect: <enter>";
@@ -24,26 +23,11 @@ pub fn render(frame: &mut Frame, app: &App) {
     let focus = app.focus();
     let footer_text = match focus.tab() {
         Tab::Select => {
-            render_select_tab(
-                frame,
-                main,
-                focus,
-                app.gamepads(),
-                app.senders(),
-                app.selected_gamepad_index(),
-                app.selected_sender_index(),
-                app.connected_sender_index(),
-            );
+            render_select_tab(frame, main, focus, app);
             SELECT_FOOTER
         }
         Tab::Io => {
-            render_io_tab(
-                frame,
-                main,
-                focus,
-                app.selected_gamepad(),
-                app.gamepad_input(),
-            );
+            render_io_tab(frame, main, focus, app);
             IO_FOOTER
         }
     };
@@ -54,23 +38,16 @@ pub fn render(frame: &mut Frame, app: &App) {
     }
 }
 
-fn render_select_tab(
-    frame: &mut Frame,
-    area: Rect,
-    focus: Focus,
-    gamepads: &[GamepadInfo],
-    senders: &[Sender],
-    selected_gamepad: Option<usize>,
-    selected_sender: Option<usize>,
-    connected_sender: Option<usize>,
-) {
+fn render_select_tab(frame: &mut Frame, area: Rect, focus: Focus, app: &App) {
     let layout = Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]);
     let [left, right] = area.layout(&layout);
 
     let gamepad_block = focused_block(focus, Focus::Gamepad, "Gamepads");
     let sender_block = focused_block(focus, Focus::Sender, "Senders");
 
-    let gamepad_infos = gamepads.iter().map(|info| {
+    let selected_gamepad = app.selected_gamepad();
+
+    let gamepad_infos = selected_gamepad.iter().map(|info| {
         format!(
             "{} (Id: {}, Power Info: {:?})",
             info.name, info.id, info.power_info
@@ -81,10 +58,10 @@ fn render_select_tab(
         .highlight_style(Style::new().yellow())
         .highlight_symbol("> ".red());
 
-    let mut gamepad_state = ListState::default().with_selected(selected_gamepad);
+    let mut gamepad_state = ListState::default().with_selected(app.selected_gamepad_index());
 
-    let sender_infos = senders.iter().enumerate().map(|(idx, info)| {
-        if let Some(connected_sender) = connected_sender
+    let sender_infos = app.senders().iter().enumerate().map(|(idx, info)| {
+        if let Some(connected_sender) = app.connected_sender_index()
             && idx == connected_sender
         {
             return Text::from(format!("(*) {} (Type: {:?})", info.name, info.type_)).green();
@@ -97,35 +74,29 @@ fn render_select_tab(
         .highlight_style(Style::new().yellow())
         .highlight_symbol("> ".red());
 
-    let mut sender_state = ListState::default().with_selected(selected_sender);
+    let mut sender_state = ListState::default().with_selected(app.selected_sender_index());
 
     frame.render_stateful_widget(gamepad_list, left, &mut gamepad_state);
     frame.render_stateful_widget(sender_list, right, &mut sender_state);
 }
 
-fn render_io_tab(
-    frame: &mut Frame,
-    area: Rect,
-    focus: Focus,
-    selected_gamepad: Option<&GamepadInfo>,
-    gamepad_input: &GamepadInput,
-) {
+fn render_io_tab(frame: &mut Frame, area: Rect, focus: Focus, app: &App) {
     let layout = Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]);
     let [left, right] = area.layout(&layout);
 
     let input_block = focused_block(focus, Focus::Input, "Input");
     let output_block = focused_block(focus, Focus::Output, "Output");
 
-    let infos = match selected_gamepad {
+    let infos = match app.selected_gamepad() {
         Some(selected) => {
-            Paragraph::new(format_gamepad_status(selected, gamepad_input)).block(input_block)
+            Paragraph::new(format_gamepad_status(selected, app.gamepad_input())).block(input_block)
         }
         None => Paragraph::new("Please connect to a controller first.").block(input_block),
     };
 
-    let out = match selected_gamepad {
+    let out = match app.selected_gamepad_index() {
         Some(_) => {
-            let output = generate_output(gamepad_input);
+            let output = generate_output(app.gamepad_input());
 
             Paragraph::new(format_out(&output)).block(output_block)
         }
